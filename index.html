@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntraNET :: Reservas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body class="dark-theme">
+  <div class="page-actions">
+    <button id="openCalendarButton" class="popup-trigger" type="button" aria-haspopup="dialog"
+      aria-controls="calendarPopup" aria-expanded="false">
+      Reserva
+    </button>
+  </div>
+
+  <div class="calendar-popup" id="calendarPopup" aria-hidden="true">
+    <div class="popup-panel" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+      <button id="closeCalendarButton" type="button" class="popup-close" aria-label="Fechar calendario">
+        &times;
+      </button>
+
+      <main class="layout-horizontal">
+        <section class="calendario" aria-label="Calendario de reservas">
+          <div class="container">
+            <header class="header">
+              <div class="header-content">
+                <div class="header-top">
+                  <h1 id="popupTitle">
+                    <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                    Calend&aacute;rio de Reservas
+                  </h1>
+                  <button id="manualButton" class="button-manu" type="button" aria-label="Abrir manual de reserva">
+                    Manual de Reserva
+                  </button>
+                </div>
+                <p>Visualize as reservas por per&iacute;odo e filtre por local.</p>
+              </div>
+            </header>
+
+            <div class="controls">
+              <div id="statusIndicator" class="status-indicator" aria-live="polite" aria-atomic="true"></div>
+            </div>
+
+            <section class="legend" aria-label="Legenda de locais">
+              <h3>
+                <i class="fas fa-palette" aria-hidden="true"></i>
+                Legenda de Locais
+              </h3>
+              <div class="legend-items">
+                <div class="legend-item active" data-filter="todos" id="filter-todos" role="button" tabindex="0">
+                  <div class="legend-color todos active"></div>
+                  <span>Todos</span>
+                </div>
+                <div class="legend-item" data-filter="andar-5" id="filter-andar-5" role="button" tabindex="0">
+                  <div class="legend-color andar-5"></div>
+                  <span>5&ordm; andar</span>
+                </div>
+                <div class="legend-item" data-filter="andar-1" id="filter-andar-1" role="button" tabindex="0">
+                  <div class="legend-color andar-1"></div>
+                  <span>1&ordm; andar</span>
+                </div>
+                <div class="legend-item" data-filter="andar-4" id="filter-andar-4" role="button" tabindex="0">
+                  <div class="legend-color andar-4"></div>
+                  <span>4&ordm; andar</span>
+                </div>
+                <div class="legend-item" data-filter="andar-2" id="filter-andar-2" role="button" tabindex="0">
+                  <div class="legend-color andar-2"></div>
+                  <span>2&ordm; andar</span>
+                </div>
+                <div class="legend-item" data-filter="auditorio" id="filter-auditorio" role="button" tabindex="0">
+                  <div class="legend-color auditorio"></div>
+                  <span>Audit&oacute;rio</span>
+                </div>
+              </div>
+            </section>
+
+            <div id="calendar" aria-label="Calendario"></div>
+          </div>
+        </section>
+
+        <div class="formulario">
+          <iframe width="640" height="827" src="https://forms.office.com/r/pWN3tYFvTp?embed=true" frameborder="0"
+            allowfullscreen webkitallowfullscreen mozallowfullscreen msallowfullscreen title="Formulário de reserva">
+          </iframe>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <div class="custom-modal" id="eventModal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <i class="fas fa-info-circle" aria-hidden="true"></i>
+        <h3 id="modalTitle">Detalhes da Reserva</h3>
+        <button id="modalCloseButton" type="button" class="modal-close" aria-label="Fechar modal">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales-all.min.js"></script>
+  <script src="./javasc.js"></script>
+</body>
+
+</html>
