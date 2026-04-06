@@ -15,7 +15,6 @@ const state = {
   calendar: null,
   eventos: [],
   filtroAtivo: "todos",
-  nomesItens: new Map(),
   calendarLoaded: false,
   calendarLoading: false,
   lastFocusedElement: null
@@ -34,31 +33,11 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
+const fmtDataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const fmtHora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
 function formatarDataHora(value) {
-  if (!value) {
-    return "";
-  }
-
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short"
-  }).format(new Date(value));
-}
-
-function atualizarStatus(tipo, mensagem) {
-  const indicator = getElement("statusIndicator");
-  if (!indicator) {
-    return;
-  }
-
-  const icons = {
-    loading: "fas fa-circle-notch fa-spin",
-    success: "fas fa-check-circle",
-    error: "fas fa-exclamation-triangle"
-  };
-
-  indicator.className = `status-indicator status-${tipo}`;
-  indicator.innerHTML = `<i class="${icons[tipo] || "fas fa-info-circle"}"></i>${escapeHtml(mensagem)}`;
+  return value ? fmtDataHora.format(new Date(value)) : "";
 }
 
 function popupCalendarioAberto() {
@@ -102,8 +81,8 @@ async function iniciarSessao() {
 }
 
 function reservaCancelada(reserva) {
-  const texto = `${reserva.statusText || ""} ${reserva.comment || ""}`.toUpperCase();
-  return texto.includes("CANCELADA");
+  return (reserva.statusText || "").toUpperCase().includes("CANCELADA")
+    || (reserva.comment || "").toUpperCase().includes("CANCELADA");
 }
 
 async function buscarTodasAsReservas(sessionToken) {
@@ -139,51 +118,22 @@ async function buscarTodasAsReservas(sessionToken) {
     start += page.length;
   }
 
-  return reservas
-    .filter((reserva) => !reservaCancelada(reserva))
-    .filter((reserva, index, lista) => index === lista.findIndex((item) => item.id === reserva.id));
+  const seen = new Map();
+  for (const r of reservas) {
+    if (!reservaCancelada(r) && !seen.has(r.id)) seen.set(r.id, r);
+  }
+  return Array.from(seen.values());
 }
 
 function obterConfigItem(itemId) {
   return ITEM_CONFIG[itemId] || { nome: `Item ${itemId}`, filtro: "todos", classe: "" };
 }
 
-async function buscarNomeItem(itemId, sessionToken) {
-  if (state.nomesItens.has(itemId)) {
-    return state.nomesItens.get(itemId);
-  }
 
-  const config = obterConfigItem(itemId);
-  if (ITEM_CONFIG[itemId]) {
-    state.nomesItens.set(itemId, config.nome);
-    return config.nome;
-  }
-
-  try {
-    const response = await fetch(`${GLPI_URL}/ReservationItem/${itemId}`, {
-      headers: obterHeaders(sessionToken)
-    });
-
-    if (!response.ok) {
-      state.nomesItens.set(itemId, config.nome);
-      return config.nome;
-    }
-
-    const data = await response.json();
-    const nome = data?.name || config.nome;
-    state.nomesItens.set(itemId, nome);
-    return nome;
-  } catch (error) {
-    console.error(`Erro ao buscar item ${itemId}:`, error);
-    state.nomesItens.set(itemId, config.nome);
-    return config.nome;
-  }
-}
-
-async function transformarReservaEmEvento(reserva, sessionToken) {
+function transformarReservaEmEvento(reserva) {
   const itemId = Number(reserva.reservationitems_id);
   const config = obterConfigItem(itemId);
-  const nomeItem = obterConfigItem(itemId).nome;
+  const nomeItem = config.nome;
   const comentario = (reserva.comment || "").trim();
   const titulo = comentario ? `${nomeItem} - ${comentario}` : nomeItem;
 
@@ -216,17 +166,16 @@ function sincronizarLegenda() {
 }
 
 function aplicarFiltro() {
-  if (!state.calendar) {
-    return;
-  }
+  if (!state.calendar) return;
 
   const eventosFiltrados = state.filtroAtivo === "todos"
     ? state.eventos
-    : state.eventos.filter((evento) => evento.extendedProps.filtro === state.filtroAtivo);
+    : state.eventos.filter((e) => e.extendedProps.filtro === state.filtroAtivo);
 
-  state.calendar.removeAllEvents();
-  state.calendar.addEventSource(eventosFiltrados);
-  atualizarStatus("success", `${eventosFiltrados.length} reserva(s) exibida(s)`);
+  state.calendar.batchRendering(() => {
+    state.calendar.removeAllEvents();
+    state.calendar.addEventSource(eventosFiltrados);
+  });
 }
 
 function setFilter(filter) {
@@ -294,21 +243,8 @@ function fecharModal() {
 }
 
 function ajustarCalendarioVisivel() {
-  const redimensionar = () => {
-    if (!popupCalendarioAberto() || !state.calendar) {
-      return;
-    }
-
-    state.calendar.updateSize();
-    window.dispatchEvent(new Event("resize"));
-  };
-
-  window.requestAnimationFrame(() => {
-    redimensionar();
-    window.requestAnimationFrame(redimensionar);
-  });
-
-  window.setTimeout(redimensionar, 120);
+  if (!popupCalendarioAberto() || !state.calendar) return;
+  window.setTimeout(() => state.calendar?.updateSize(), 120);
 }
 
 function abrirCalendarioPopup() {
@@ -406,10 +342,7 @@ function criarCalendario(calendarEl, eventos) {
       if (state.calendar?.view.type === "dayGridMonth") {
         const titleEl = info.el.querySelector(".fc-event-title");
         if (titleEl && info.event.start) {
-          const hora = new Intl.DateTimeFormat("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit"
-          }).format(info.event.start);
+          const hora = fmtHora.format(info.event.start);
           titleEl.textContent = `${hora} - ${info.event.title}`;
         }
       }
@@ -518,7 +451,6 @@ async function montarCalendario() {
 
   try {
     state.calendarLoading = true;
-    atualizarStatus("loading", "Carregando reservas...");
     calendarEl.innerHTML = `
       <div class="loading-spinner">
         <div class="spinner"></div>
@@ -528,16 +460,13 @@ async function montarCalendario() {
 
     const sessionToken = await iniciarSessao();
     const reservas = await buscarTodasAsReservas(sessionToken);
-    const eventos = await Promise.all(
-      reservas.map((reserva) => transformarReservaEmEvento(reserva, sessionToken))
-    );
+    const eventos = reservas.map((reserva) => transformarReservaEmEvento(reserva));
 
     state.eventos = eventos;
     calendarEl.innerHTML = "";
     criarCalendario(calendarEl, eventos);
     state.calendarLoaded = true;
     ajustarCalendarioVisivel();
-    atualizarStatus("success", `${eventos.length} reserva(s) carregada(s)`);
   } catch (error) {
     console.error("Erro ao montar calendario:", error);
     state.calendarLoaded = false;
@@ -549,7 +478,6 @@ async function montarCalendario() {
         <small>${escapeHtml(error.message)}</small>
       </div>
     `;
-    atualizarStatus("error", "Erro ao carregar reservas");
   } finally {
     state.calendarLoading = false;
   }
